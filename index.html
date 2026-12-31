@@ -97,7 +97,7 @@ footer{padding:20px 16px max(28px,env(safe-area-inset-bottom));border-top:1px so
   <div id="right">
     <div id="tabs" role="tablist" aria-label="Bereiche"><button id="tabM" role="tab" type="button">Motiv</button><button id="tabT" role="tab" type="button">Tour</button><button id="tabD" role="tab" type="button">Tag</button><button id="tabH" role="tab" type="button">Häuser</button></div>
     <section id="pM" role="tabpanel" aria-labelledby="tabM">
-      <div id="noMotif"><h2>Tippe auf eine Hauswand</h2><p>Oder auf einen Platz. Dann siehst du, wann dort die Sonne steht und von welcher Seite sie kommt.</p><h3 id="sightsH" hidden>Sehenswert in der Nähe</h3><ul id="sights" class="list"></ul></div>
+      <div id="noMotif"><h2 id="noT">Tippe auf eine Hauswand</h2><p id="noP">Oder auf einen Platz. Dann siehst du, wann dort die Sonne steht und von welcher Seite sie kommt.</p><h3 id="sightsH" hidden>Sehenswert in der Nähe</h3><ul id="sights" class="list"></ul></div>
       <div id="hasMotif" hidden>
         <div class="nameRow"><input id="mName" type="text" maxlength="60" aria-label="Name des Motivs"><button id="keepBtn" class="prim" type="button">Merken</button></div>
         <p id="mSun" class="big"></p><p id="mRange" class="fine"></p>
@@ -558,7 +558,7 @@ function bestTimes(g,D){                    // die lohnendsten Zeiten des Tages,
 }
 function blueHour(t0){const p={lat:S.lat,lon:S.lon},out=[];let a=null,prev=99;for(let m=0;m<1440;m++){const g=sunAt(t0+m*60000,p).geo,on=g<-3.5&&g>-7;if(on&&a===null) a=m;if(!on&&a!==null){out.push({a,b:m,eve:prev>g});a=null;}prev=g;}return out;}
 function renderMotif(){
-  const g=motif; $('noMotif').hidden=!!g; $('hasMotif').hidden=!g; if(!g){renderSights();return;} const D=dayOf(g), sum=D.spans.reduce((s,q)=>s+q.b-q.a,0); if(document.activeElement!==$('mName')) $('mName').value=g.m.name; const kept=tour.some(o=>o.id===g.m.id); $('keepBtn').textContent=kept?'Gemerkt':'Merken'; $('keepBtn').disabled=kept;
+  const g=motif; $('noMotif').hidden=!!g; $('hasMotif').hidden=!g; if(!g){const leer=T.ok&&!T.B.length;$('noT').textContent=leer?'Hier stehen keine Häuser':'Tippe auf eine Hauswand';$('noP').textContent=leer?'Schieb die Karte zum nächsten Ort oder wähl oben rechts eine Stadt.':'Oder auf einen Platz. Dann siehst du, wann dort die Sonne steht und von welcher Seite sie kommt.';renderSights();return;} const D=dayOf(g), sum=D.spans.reduce((s,q)=>s+q.b-q.a,0); if(document.activeElement!==$('mName')) $('mName').value=g.m.name; const kept=tour.some(o=>o.id===g.m.id); $('keepBtn').textContent=kept?'Gemerkt':'Merken'; $('keepBtn').disabled=kept;
   $('mSun').textContent=D.spans.length?'Sonne '+D.spans.map(span).join(' und '):'An diesem Tag keine Sonne'; const w=D.spans.filter(s=>s.a0!==s.a1||s.b0!==s.b1), r=(a,b)=>Math.abs(b-a)<8?'gegen '+hm(at((a+b)/2)):hm(at(Math.min(a,b)))+' bis '+hm(at(Math.max(a,b)));
   $('mRange').textContent=D.spans.length?(g.kind==='wall'?'Wand nach '+compass(g.f.az)+', '+nf(Math.round(g.f.l))+' m breit. ':'')+(w.length?D.spans.map(s=>'Beginn '+r(s.a0,s.a1)+', Ende '+r(s.b0,s.b1)).join('. ')+', je nachdem, wie hoch die Häuser wirklich sind.':'Die Häuser ringsum ändern daran kaum etwas.'):(g.kind==='wall'?'Wand nach '+compass(g.f.az)+'. ':'')+nextLit(g);
   const L=bestTimes(g,D).map(q=>row(hm(q.t),q.w,'',()=>go(q.t))); for(const b of blueHour(dayStart())) L.push(row(hm(at((b.a+b.b)/2)),'Blaue Stunde '+(b.eve?'am Abend':'am Morgen'),'',()=>go(at((b.a+b.b)/2)))); $('mBest').replaceChildren(...L);
@@ -639,7 +639,7 @@ function planTour(){                        // beste Reihenfolge: viele Teilwege
 }
 /* ====================== Häuser ====================== */
 function renderHouse(){
-  $('hKnown').textContent=T.ok?nf(T.B.length)+' Häuser geladen, bei '+nf(T.known*100)+' % ist die Höhe eingetragen. Die anderen sind geschätzt.':''; const b=motif&&motif.b; $('oneBox').hidden=!b; if(b){$('oneT').textContent='Haus deines Motivs'+(fix[b.key]?', von dir gesetzt':b.known?', aus der Karte':', geschätzt');$('oneO').textContent=nf(b.h,b.h<10?1:0)+' m';$('oneH').value=b.h;$('oneRe').hidden=!fix[b.key];} $('fac').value=S.fac*100;$('facO').textContent=S.fac===1?'wie geschätzt':(S.fac>1?'+':'−')+nf(Math.abs(S.fac-1)*100)+' %';
+  $('hKnown').textContent=T.ok&&!T.B.length?'Hier sind in der Karte keine Häuser eingetragen.':T.ok?nf(T.B.length)+' Häuser geladen, bei '+nf(T.known*100)+' % ist die Höhe eingetragen. Die anderen sind geschätzt.':''; const b=motif&&motif.b; $('oneBox').hidden=!b; if(b){$('oneT').textContent='Haus deines Motivs'+(fix[b.key]?', von dir gesetzt':b.known?', aus der Karte':', geschätzt');$('oneO').textContent=nf(b.h,b.h<10?1:0)+' m';$('oneH').value=b.h;$('oneRe').hidden=!fix[b.key];} $('fac').value=S.fac*100;$('facO').textContent=S.fac===1?'wie geschätzt':(S.fac>1?'+':'−')+nf(Math.abs(S.fac-1)*100)+' %';
 }
 let hT=0; function reheight(){setHeights();const m=S.motif;motif=resolve(m)||motif;if(stand&&motif) stand.z=zAt(stand.x,stand.y);clearTimeout(hT);hT=setTimeout(()=>{renderMotif();renderTime();plan=null;renderTour();save();},160);renderHouse();litEdges=null;need();}
 function setOne(h){const b=motif&&motif.b;if(!b) return;if(h===null) delete fix[b.key];else fix[b.key]=clamp(Math.round(h*2)/2,2,150);try{localStorage.setItem(HKEY,JSON.stringify(fix));}catch(e){}reheight();}
